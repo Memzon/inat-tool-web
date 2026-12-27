@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>MEMZON İNAT TOOL — v11</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root {
+    --bg:#05070c; --panel:#0b111c; --panel2:#0f1726;
+    --border:#1a2942; --border2:#24395a;
+    --cyan:#2ce8ff; --pink:#ff2d6f; --green:#2dff8a;
+    --amber:#ffb020; --red:#ff3b5c;
+    --text:#d8e8f8; --muted:#5c7a99;
+  }
+  html,body { background:var(--bg); color:var(--text); font-family:'Segoe UI',-apple-system,Roboto,sans-serif; min-height:100vh; overflow-x:hidden; }
+  body::before {
+    content:''; position:fixed; inset:0;
+    background:
+      radial-gradient(ellipse 90% 60% at 50% -15%, rgba(44,232,255,.10), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 100% 100%, rgba(255,45,111,.08), transparent 60%);
+    pointer-events:none; z-index:0;
+  }
+  .wrap { position:relative; z-index:1; max-width:950px; margin:0 auto; padding:18px 14px 70px; }
+  header { display:flex; align-items:center; gap:14px; margin-bottom:8px; }
+  .logo {
+    width:54px; height:54px; flex-shrink:0; border-radius:14px;
+    background:linear-gradient(135deg,#061a2e,#1a0620);
+    border:1px solid rgba(44,232,255,.45);
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 0 30px rgba(44,232,255,.3), inset 0 0 14px rgba(44,232,255,.15);
+  }
+  .logo svg { width:32px; height:32px; display:block; }
+  .title h1 {
+    font-size:20px; font-weight:900; letter-spacing:3px; line-height:1.1;
+    background:linear-gradient(90deg,var(--cyan),#8a5cff,var(--pink));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .title .sub { font-size:9px; letter-spacing:3px; color:var(--muted); margin-top:4px; }
+  .status-pill {
+    margin-left:auto; padding:7px 15px; border-radius:20px;
+    font-size:10px; font-weight:800; letter-spacing:2px;
+    border:1px solid var(--border); background:var(--panel);
+    color:var(--muted); display:flex; align-items:center; gap:7px; white-space:nowrap;
+  }
+  .status-pill .dot { width:8px; height:8px; border-radius:50%; background:var(--muted); }
+  .status-pill.running { color:var(--green); border-color:rgba(45,255,138,.4); background:rgba(45,255,138,.05); }
+  .status-pill.running .dot { background:var(--green); box-shadow:0 0 12px var(--green); animation:pulse 1.2s infinite; }
+  .status-pill.stopped { color:var(--red); border-color:rgba(255,59,92,.4); }
+  .status-pill.stopped .dot { background:var(--red); }
+  @keyframes pulse { 50% { opacity:.35; } }
+  .hero-line { height:1px; margin:14px 0 18px; background:linear-gradient(90deg,transparent,rgba(44,232,255,.5),rgba(255,45,111,.4),transparent); }
+  .tabs {
+    display:flex; gap:0; margin-bottom:16px; background:var(--panel);
+    border-radius:12px; padding:4px; border:1px solid var(--border);
+    position:sticky; top:8px; z-index:20; overflow-x:auto;
+  }
+  .tab {
+    flex:1; padding:11px 8px; text-align:center; min-width:70px;
+    font-size:10px; font-weight:800; letter-spacing:1.5px;
+    color:var(--muted); cursor:pointer; border-radius:9px; transition:all .18s;
+  }
+  .tab.active { background:linear-gradient(135deg,rgba(44,232,255,.18),rgba(255,45,111,.12)); color:var(--cyan); box-shadow:inset 0 0 0 1px rgba(44,232,255,.3); }
+  .tab-content { display:none; }
+  .tab-content.active { display:block; }
+  .card {
+    background:var(--panel); border:1px solid var(--border);
+    border-radius:14px; padding:16px; margin-bottom:14px; position:relative; overflow:hidden;
+  }
+  .card::before { content:''; position:absolute; top:0; left:0; right:0; height:1px; background:linear-gradient(90deg,transparent,rgba(44,232,255,.35),transparent); }
+  .card h2 {
+    font-size:10px; letter-spacing:2.5px; color:var(--cyan);
+    margin-bottom:14px; text-transform:uppercase;
+    display:flex; align-items:center; gap:9px; font-weight:800;
+  }
+  .card h2::before { content:''; width:3px; height:13px; background:var(--cyan); border-radius:2px; box-shadow:0 0 10px var(--cyan); }
+  label { display:block; font-size:10px; letter-spacing:1.5px; color:var(--muted); margin:13px 0 6px; text-transform:uppercase; font-weight:700; }
+  label:first-of-type { margin-top:0; }
+  input[type="text"], input[type="file"], textarea, select {
+    width:100%; background:#04070d; border:1px solid var(--border);
+    border-radius:8px; color:var(--text); padding:11px 13px;
+    font-family:'Consolas','Monaco',monospace; font-size:12px;
+    outline:none; transition:border-color .15s;
+  }
+  input[type="file"] { padding:8px; font-family:inherit; }
+  input:focus, textarea:focus, select:focus { border-color:var(--cyan); box-shadow:0 0 0 3px rgba(44,232,255,.1); }
+  textarea { resize:vertical; min-height:76px; line-height:1.65; }
+  select { cursor:pointer; font-family:inherit; font-size:12px; }
+  .row { display:flex; gap:12px; }
+  .row > * { flex:1; min-width:0; }
+  @media (max-width:560px) { .row { flex-direction:column; gap:0; } }
+  .hint { font-size:10px; color:var(--muted); margin-top:6px; line-height:1.5; }
+  .slider-block { margin-top:16px; }
+  .slider-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  .slider-head label { margin:0; }
+  .slider-val { font-size:13px; font-weight:800; color:var(--cyan); font-family:monospace; }
+  input[type="range"] { -webkit-appearance:none; appearance:none; width:100%; height:5px; border-radius:3px; background:#04070d; border:1px solid var(--border); outline:none; }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance:none; appearance:none;
+    width:20px; height:20px; border-radius:50%;
+    background:radial-gradient(circle,var(--cyan),#0a5a80);
+    border:2px solid var(--cyan); box-shadow:0 0 14px rgba(44,232,255,.8); cursor:pointer;
+  }
+  .slider-ticks { display:flex; justify-content:space-between; font-size:9px; color:var(--muted); margin-top:5px; letter-spacing:1px; }
+  .btn-row { display:flex; gap:10px; margin-top:16px; }
+  button {
+    flex:1; padding:14px; border:none; border-radius:10px;
+    font-family:inherit; font-size:12px; font-weight:900; letter-spacing:2.5px;
+    cursor:pointer; transition:transform .1s, opacity .15s;
+  }
+  button:active { transform:scale(.97); }
+  button:disabled { opacity:.35; cursor:not-allowed; }
+  #btnStart { background:linear-gradient(135deg,#2ce8ff,#1a9fd4); color:#04131c; }
+  #btnStop { background:linear-gradient(135deg,#ff2d6f,#a00d3a); color:#fff; }
+  .stats-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:9px; margin-top:16px; }
+  @media (max-width:480px) { .stats-grid { grid-template-columns:repeat(2,1fr); } }
+  .stat { background:#04070d; border:1px solid var(--border); border-radius:10px; padding:13px 8px; text-align:center; }
+  .stat .v { font-size:24px; font-weight:900; line-height:1; font-family:monospace; color:var(--cyan); }
+  .stat.warn .v { color:var(--amber); }
+  .stat.err .v { color:var(--red); }
+  .stat.good .v { color:var(--green); }
+  .stat .k { font-size:8px; letter-spacing:1.5px; color:var(--muted); margin-top:6px; font-weight:700; }
+  #log {
+    background:#020408; border:1px solid var(--border); border-radius:10px;
+    padding:12px 14px; font-family:'Consolas',monospace; font-size:11px;
+    height:200px; overflow-y:auto; line-height:1.75;
+  }
+  #log .line { word-break:break-all; }
+  #log .ok { color:var(--cyan); }
+  #log .warn { color:var(--amber); }
+  #log .err { color:var(--red); }
+  #log .info { color:var(--muted); }
+  #log .good { color:var(--green); }
+  #log .ts { color:#2e445e; margin-right:8px; }
+  .preview {
+    background:#04070d; border:1px solid var(--border); border-radius:10px;
+    padding:12px 14px; font-family:'Consolas',monospace; font-size:13px;
+    min-height:90px; line-height:1.75; white-space:pre-wrap; word-break:break-all; color:var(--text);
+  }
+  .preview .line-out { padding:3px 0; border-bottom:1px dashed rgba(255,255,255,.05); }
+  .preview .line-out::before { content:'› '; color:var(--muted); }
+  .footer { text-align:center; margin-top:26px; font-size:10px; color:var(--muted); letter-spacing:1.5px; }
+  .footer .accent { color:var(--cyan); }
+  .notice {
+    background:rgba(255,176,32,.07); border:1px solid rgba(255,176,32,.28);
+    border-radius:10px; padding:11px 13px; font-size:11px;
+    color:var(--amber); margin-bottom:14px; line-height:1.55;
+  }
+  .check-result {
+    background:#04070d; border:1px solid var(--border); border-radius:10px;
+    padding:12px; margin-top:12px; max-height:260px; overflow-y:auto;
+    font-family:'Consolas',monospace; font-size:11px; line-height:1.7;
+  }
+  .check-result .row-item { padding:4px 0; border-bottom:1px dashed rgba(255,255,255,.05); display:flex; gap:8px; align-items:flex-start; }
+  .check-result .tag-alive { color:var(--green); font-weight:800; }
+  .check-result .tag-dead { color:var(--red); }
+  .check-result .user-info { color:var(--text); }
+  .check-result .user-meta { color:var(--muted); font-size:10px; }
+  .avatar-preview {
+    width:80px; height:80px; border-radius:50%;
+    border:2px solid var(--border2); margin-top:8px; object-fit:cover; display:none;
+  }
+  .preset-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:8px; }
+  .preset-btn {
+    padding:8px; background:var(--panel2); border:1px solid var(--border2);
+    border-radius:6px; font-size:10px; color:var(--text); cursor:pointer;
+    text-align:center; transition:all .15s;
+  }
+  .preset-btn:hover { border-color:var(--cyan); color:var(--cyan); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none">
+        <defs>
+          <linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#2ce8ff"/>
+            <stop offset="100%" stop-color="#ff2d6f"/>
+          </linearGradient>
+        </defs>
+        <circle cx="12" cy="12" r="9" stroke="url(#lg1)" stroke-width="1.5"/>
+        <path d="M12 3a9 9 0 0 0 0 18 6 9 0 0 1 0-18z" fill="#2ce8ff" opacity=".4"/>
+        <circle cx="12" cy="12" r="3" fill="#ff2d6f"/>
+      </svg>
+    </div>
+    <div class="title">
+      <h1>MEMZON İNAT TOOL</h1>
+      <div class="sub">v11 · TURBO + HESAP YÖNETİMİ</div>
+    </div>
+    <div class="status-pill" id="statusPill">
+      <span class="dot"></span><span id="statusText">HAZIR</span>
+    </div>
+  </header>
+
+  <div class="hero-line"></div>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="token">SPAM</div>
+    <div class="tab" data-tab="webhook">WEBHOOK</div>
+    <div class="tab" data-tab="account">HESAP</div>
+    <div class="tab" data-tab="checker">CHECKER</div>
+  </div>
+
+  <!-- SPAM (TOKEN) -->
+  <div class="tab-content active" id="tab-token">
+    <div class="card">
+      <h2>Token'lar & Kanallar</h2>
+      <label>Token'lar</label>
+      <textarea id="tokens" placeholder="TOKEN_1&#10;TOKEN_2"></textarea>
+      <label>Kanal ID'leri</label>
+      <textarea id="channelIds" placeholder="123456789012345678"></textarea>
+      <div class="hint">Bu token'lar hem spam hem hesap yönetimi hem checker sekmesinde ortak kullanılır.</div>
+    </div>
+
+    <div class="card">
+      <h2>Mesaj Havuzu</h2>
+      <textarea id="messages" placeholder="gel buraya&#10;sen kimsin la&#10;korkak"></textarea>
+      <div class="row" style="margin-top:12px;">
+        <div>
+          <label>Seçim</label>
+          <select id="messageMode">
+            <option value="random">Rastgele</option>
+            <option value="rotate">Sırayla</option>
+            <option value="single">Tek mesaj</option>
+          </select>
+        </div>
+        <div>
+          <label>Önizleme</label>
+          <select id="previewCount">
+            <option value="3">3</option>
+            <option value="5" selected>5</option>
+          </select>
+        </div>
+      </div>
+      <div class="slider-block">
+        <div class="slider-head">
+          <label>Savaş mutasyonu</label>
+          <div class="slider-val" id="mutateVal">3 · SAVAŞ</div>
+        </div>
+        <input type="range" id="mutateLevel" min="0" max="3" step="1" value="3">
+        <div class="slider-ticks"><span>0</span><span>1</span><span>2</span><span>3 · SAVAŞ</span></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;">
+        <label style="margin:0;">Önizleme</label>
+        <button id="btnPreview" style="flex:0 0 auto;padding:8px 16px;font-size:10px;background:var(--panel2);border:1px solid var(--border2);color:var(--cyan);box-shadow:none;">YENİLE</button>
+      </div>
+      <div class="preview" id="previewBox"></div>
+    </div>
+
+    <div class="card">
+      <h2>Turbo Rate Limit</h2>
+      <div class="slider-block">
+        <div class="slider-head">
+          <label>Mesaj arası</label>
+          <div class="slider-val" id="rateVal">0 ms (TURBO)</div>
+        </div>
+        <input type="range" id="rateLimitMs" min="0" max="5000" step="50" value="0">
+        <div class="slider-ticks"><span>0</span><span>1500</span><span>5000</span></div>
+      </div>
+      <div class="slider-block">
+        <div class="slider-head">
+          <label>Jitter</label>
+          <div class="slider-val" id="jitterVal">0 ms</div>
+        </div>
+        <input type="range" id="jitterMs" min="0" max="2000" step="50" value="0">
+      </div>
+      <div class="slider-block">
+        <div class="slider-head">
+          <label>Micro-Burst</label>
+          <div class="slider-val" id="burstVal">5</div>
+        </div>
+        <input type="range" id="burstCount" min="1" max="20" step="1" value="5">
+      </div>
+      <div class="row" style="margin-top:14px;">
+        <div>
+          <label>Max mesaj</label>
+          <input type="text" id="maxMessages" value="0">
+        </div>
+        <div>
+          <label>429'da dur</label>
+          <select id="stopOn429">
+            <option value="false" selected>Hayır</option>
+            <option value="true">Evet</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Kontrol</h2>
+      <div class="btn-row">
+        <button id="btnStart">BAŞLAT</button>
+        <button id="btnStop" disabled>DURDUR</button>
+      </div>
+      <div class="stats-grid">
+        <div class="stat good"><div class="v" id="stSent">0</div><div class="k">GÖNDERİLDİ</div></div>
+        <div class="stat err"><div class="v" id="stFail">0</div><div class="k">HATA</div></div>
+        <div class="stat warn"><div class="v" id="st429">0</div><div class="k">429</div></div>
+        <div class="stat"><div class="v" id="stTime">0s</div><div class="k">SÜRE</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WEBHOOK -->
+  <div class="tab-content" id="tab-webhook">
+    <div class="card">
+      <h2>Webhook URL'leri</h2>
+      <textarea id="webhooks" placeholder="https://discord.com/api/webhooks/ID/TOKEN"></textarea>
+    </div>
+  </div>
+
+  <!-- HESAP YÖNETİMİ -->
+  <div class="tab-content" id="tab-account">
+    <div class="card">
+      <h2>Hesap Durumu (Custom Status)</h2>
+      <label>Durum metni</label>
+      <input type="text" id="statusText" placeholder="ör: AFK / çekiliyorum / inat tool aktif" maxlength="128">
+      <label>Durum emojisi (opsiyonel)</label>
+      <input type="text" id="statusEmoji" placeholder="🔥 (boş bırakılabilir)" maxlength="8">
+      <div class="row" style="margin-top:12px;">
+        <div>
+          <label>Online durum</label>
+          <select id="presenceStatus">
+            <option value="online" selected>online</option>
+            <option value="idle">idle</option>
+            <option value="dnd">dnd</option>
+            <option value="invisible">invisible</option>
+          </select>
+        </div>
+        <div>
+          <label>Süre (sn, 0=sınırsız)</label>
+          <input type="text" id="statusDuration" value="0">
+        </div>
+      </div>
+      <div class="btn-row">
+        <button id="btnSetStatus" style="background:linear-gradient(135deg,#2ce8ff,#1a9fd4);color:#04131c;">DURUMU UYGULA</button>
+        <button id="btnStopStatus" style="background:linear-gradient(135deg,#ff2d6f,#a00d3a);color:#fff;">DURDUR</button>
+      </div>
+      <div class="hint" style="margin-top:8px;">Gateway WebSocket bağlantısı ile OP 3 Presence Update gönderir. Tüm token'lara uygulanır. Tarayıcıdan CORS'suz çalışır!</div>
+      <div class="check-result" id="statusResult"></div>
+    </div>
+
+    <div class="card">
+      <h2>Profil İsmi</h2>
+      <label>Yeni kullanıcı adı (global)</label>
+      <input type="text" id="newUsername" placeholder="yeni_isim" maxlength="32">
+      <label>Yeni görünen ad (global_name)</label>
+      <input type="text" id="newGlobalName" placeholder="Görünen Ad" maxlength="32">
+      <div class="btn-row">
+        <button id="btnSetName" style="background:linear-gradient(135deg,#8a5cff,#4a2cb8);color:#fff;">İSMİ DEĞİŞTİR</button>
+      </div>
+      <div class="check-result" id="nameResult"></div>
+    </div>
+
+    <div class="card">
+      <h2>Avatar Değiştirme</h2>
+      <label>Yeni avatar (PNG/JPG/GIF)</label>
+      <input type="file" id="avatarFile" accept="image/*">
+      <img id="avatarPreview" class="avatar-preview" alt="preview">
+      <label>veya Avatar URL (base64 gerekmez, sunucu indirir)</label>
+      <input type="text" id="avatarUrl" placeholder="https://...">
+      <div class="btn-row">
+        <button id="btnSetAvatar" style="background:linear-gradient(135deg,#ff2d6f,#a00d3a);color:#fff;">AVATARI DEĞİŞTİR</button>
+      </div>
+      <div class="check-result" id="avatarResult"></div>
+    </div>
+
+    <div class="card">
+      <h2>Banner Değiştirme (Nitro gerekir)</h2>
+      <label>Banner URL</label>
+      <input type="text" id="bannerUrl" placeholder="https://...">
+      <div class="btn-row">
+        <button id="btnSetBanner" style="background:linear-gradient(135deg,#ffb020,#a06d00);color:#fff;">BANNER UYGULA</button>
+      </div>
+      <div class="check-result" id="bannerResult"></div>
+    </div>
+
+    <div class="card">
+      <h2>Sunucu Takma Adı (Nickname)</h2>
+      <label>Sunucu ID</label>
+      <input type="text" id="nickGuildId" placeholder="123456789012345678">
+      <label>Yeni takma ad</label>
+      <input type="text" id="newNick" placeholder="Takma Ad" maxlength="32">
+      <div class="btn-row">
+        <button id="btnSetNick" style="background:linear-gradient(135deg,#2ce8ff,#1a9fd4);color:#04131c;">NICKNAME DEĞİŞTİR</button>
+      </div>
+      <div class="check-result" id="nickResult"></div>
+    </div>
+  </div>
+
+  <!-- CHECKER -->
+  <div class="tab-content" id="tab-checker">
+    <div class="card">
+      <h2>Token Checker</h2>
+      <label>Kontrol edilecek token'lar</label>
+      <textarea id="checkTokens" placeholder="TOKEN_1&#10;TOKEN_2"></textarea>
+      <div class="row" style="margin-top:12px;">
+        <div>
+          <label>Eşzamanlılık</label>
+          <select id="checkConcurrency">
+            <option value="3">3</option>
+            <option value="5" selected>5</option>
+            <option value="10">10</option>
+          </select>
+        </div>
+        <div>
+          <label>İstek arası (ms)</label>
+          <input type="text" id="checkDelay" value="500">
+        </div>
+      </div>
+      <div class="btn-row">
+        <button id="btnCheck" style="background:linear-gradient(135deg,#8a5cff,#4a2cb8);color:#fff;">KONTROL ET</button>
+      </div>
+      <div class="check-result" id="checkResult"></div>
+    </div>
+
+    <div class="card">
+      <h2>Auto Join</h2>
+      <label>Davet linki/kodu</label>
+      <input type="text" id="inviteLink" placeholder="https://discord.gg/xxxxxxx">
+      <div class="btn-row">
+        <button id="btnJoin" style="background:linear-gradient(135deg,#8a5cff,#4a2cb8);color:#fff;">SUNUCUYA GİR</button>
+      </div>
+      <div class="check-result" id="joinResult"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Canlı Log</h2>
+    <div id="log"></div>
+  </div>
+<div class="footer">
+        MEMZON İNAT TOOL · <span class="accent">v11 · ACCOUNT EDITION</span>
+    </div>
+
+  </div>
+
+  <div class="card">
+    <h2>Canlı Log</h2>
+    <div id="log"></div>
+  </div>
+
+</div>
+
+<script>
+const el = id => document.getElementById(id);
+const logEl = el('log');
+const statusPill = el('statusPill');
+const statusText = el('statusText');
+const btnStart = el('btnStart');
+const btnStop = el('btnStop');
+
+let mode = 'token';
+let running = false;
+let stopFlag = false;
+let stats = { sent:0, fail:0, rate429:0, startAt:0 };
+const tokenDead = new Map();
+const channelBusy = new Map();
+const channelCooldown = new Map();
+const recentHashes = [];
+let sleepResolvers = new Set();
+
+const USER_AGENTS = [
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36 Edg/121.0.0.0',
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:123.0) Gecko/20100101 Firefox/123.0',
+  'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+];
+const randUA = () => USER_AGENTS[Math.floor(Math.random() * USER_AGENTS.length)];
+
+const EMOJI_POOL = ['🔥','💀','⚡','😈','👿','🤡','💥','🔪','🩸','☠️','🚨','💯','🥶','😡','🤬','👊','🖕','💣','🧨','⚔️','🏴‍☠️','👾','🤖','🎯','💢','🗡️','🪓'];
+const TAG_POOL = ['@everyone', '@here'];
+const ZW = ['\u200b', '\u200c', '\u200d', '\ufeff', '\u2060'];
+const L33T_MAP = [['a','4'],['e','3'],['i','1'],['o','0'],['s','5'],['t','7'],['g','9'],['b','8'],['a','x'],['e','x'],['i','x'],['o','x'],['u','x']];
+const SUFFIX_CHARS = 'abcdefghijklmnopqrstuvwxyz0123456789';
+const SUFFIX_PUNCT = ['.', '_', '!', '?', '~', '-', ':'];
+
+const pickOne = arr => arr[Math.floor(Math.random() * arr.length)];
+
+function randomSuffix() {
+  const n = 2 + Math.floor(Math.random() * 3);
+  let s = pickOne(SUFFIX_PUNCT);
+  for (let i = 0; i < n; i++) s += SUFFIX_CHARS[Math.floor(Math.random() * SUFFIX_CHARS.length)];
+  return s;
+}
+
+function mutateMessage(msg, level) {
+  if (!msg) return msg;
+  let out = msg;
+  out = pickOne(ZW) + out + pickOne(ZW);
+  if (level <= 0) return out + ' ' + randomSuffix();
+  if (Math.random() < 0.75 && out.length > 3) {
+    const chars = out.split('');
+    const idx = 1 + Math.floor(Math.random() * (chars.length - 2));
+    chars.splice(idx, 0, pickOne([' ', '  ', '   ']));
+    out = chars.join('');
+  }
+  if (Math.random() < 0.8) {
+    const where = Math.random();
+    if (where < 0.33) out = pickOne(EMOJI_POOL) + ' ' + out;
+    else if (where < 0.66) out = out + ' ' + pickOne(EMOJI_POOL);
+    else {
+      const pos = 1 + Math.floor(Math.random() * Math.max(1, out.length - 2));
+      out = out.slice(0, pos) + pickOne(EMOJI_POOL) + out.slice(pos);
+    }
+  }
+  if (level === 1) return out + ' ' + randomSuffix();
+  if (Math.random() < 0.7) out = out.split(' ').map(w => Math.random() < 0.5 ? w.toUpperCase() : w).join(' ');
+  if (Math.random() < 0.75) {
+    for (const [from, to] of L33T_MAP.filter(() => Math.random() < 0.5)) {
+      out = out.replace(new RegExp(from, 'gi'), m => Math.random() < 0.5 ? to : m);
+    }
+  }
+  if (level === 2) return out + ' ' + randomSuffix();
+  if (Math.random() < 0.85) {
+    if (Math.random() < 0.5) out = '# ' + out;
+    else out = '# **' + out.toUpperCase() + '**';
+  }
+  if (Math.random() < 0.85) out = pickOne(TAG_POOL) + ' ' + out;
+  return out + ' ' + randomSuffix();
+}
+
+function hashMsg(s) { return s.length + ':' + s.slice(-10); }
+function isDuplicate(h) { return recentHashes.includes(h); }
+function rememberHash(h) { recentHashes.push(h); while (recentHashes.length > 80) recentHashes.shift(); }
+
+function pickMessage(cfg) {
+  const arr = cfg.messages;
+  if (!arr.length) return '(bos)';
+  let base = (cfg.messageMode === 'single') ? arr[0] : arr[Math.floor(Math.random() * arr.length)];
+  let mut = mutateMessage(base, cfg.mutateLevel);
+  let tries = 0;
+  while (isDuplicate(hashMsg(mut)) && tries++ < 6) mut = mutateMessage(base, cfg.mutateLevel);
+  rememberHash(hashMsg(mut));
+  return mut;
+}
+
+function humanDelay(cfg) {
+  const base = cfg.rateLimitMs;
+  const jitter = cfg.jitterMs;
+  if (base === 0 && jitter === 0) return 0;
+  const r = Math.random() - Math.random();
+  return Math.max(0, base + r * jitter);
+}
+
+function interruptibleSleep(ms) {
+  return new Promise(resolve => {
+    if (stopFlag || ms <= 0) { resolve(); return; }
+    const r = { resolve, timer: null };
+    r.timer = setTimeout(() => { sleepResolvers.delete(r); resolve(); }, ms);
+    sleepResolvers.add(r);
+  });
+}
+
+function wakeAllSleeps() {
+  for (const r of sleepResolvers) { clearTimeout(r.timer); r.resolve(); }
+  sleepResolvers.clear();
+}
+
+function log(msg, level = 'info') {
+  const t = new Date().toLocaleTimeString('tr-TR');
+  const div = document.createElement('div');
+  div.className = 'line ' + level;
+  div.innerHTML = `<span class="ts">${t}</span>${msg}`;
+  logEl.appendChild(div);
+  logEl.scrollTop = logEl.scrollHeight;
+  while (logEl.children.length > 300) logEl.removeChild(logEl.firstChild);
+}
+function setStatus(t, c) { statusText.textContent = t; statusPill.className = 'status-pill ' + c; }
+function updateStats() {
+  el('stSent').textContent = stats.sent;
+  el('stFail').textContent = stats.fail;
+  el('st429').textContent = stats.rate429;
+  if (stats.startAt) el('stTime').textContent = Math.floor((Date.now() - stats.startAt) / 1000) + 's';
+}
+function setRunningUI(on) {
+  running = on;
+  btnStart.disabled = on;
+  btnStop.disabled = !on;
+  setStatus(on ? 'TURBO ÇALIŞIYOR' : 'DURDURULDU', on ? 'running' : 'stopped');
+}
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    tab.classList.add('active');
+    el('tab-' + tab.dataset.tab).classList.add('active');
+    mode = tab.dataset.tab;
+  });
+});
+
+el('rateLimitMs').addEventListener('input', e => {
+  const v = parseInt(e.target.value);
+  el('rateVal').textContent = v === 0 ? '0 ms (TURBO)' : v + ' ms';
+});
+el('jitterMs').addEventListener('input', e => el('jitterVal').textContent = e.target.value + ' ms');
+el('burstCount').addEventListener('input', e => el('burstVal').textContent = e.target.value);
+
+const mutateText = ['0 · kapalı', '1 · hafif', '2 · orta', '3 · SAVAŞ'];
+el('mutateLevel').addEventListener('input', e => {
+  el('mutateVal').textContent = mutateText[parseInt(e.target.value)];
+  renderPreview();
+});
+
+function renderPreview() {
+  const msgs = el('messages').value.split('\n').map(s => s.trim()).filter(Boolean);
+  const level = parseInt(el('mutateLevel').value);
+  const count = parseInt(el('previewCount').value);
+  const box = el('previewBox');
+  box.innerHTML = '';
+  if (!msgs.length) { box.innerHTML = '<div class="hint">Mesaj havuzu boş.</div>'; return; }
+  for (let i = 0; i < count; i++) {
+    const base = msgs[Math.floor(Math.random() * msgs.length)];
+    const div = document.createElement('div');
+    div.className = 'line-out';
+    div.textContent = mutateMessage(base, level);
+    box.appendChild(div);
+  }
+}
+el('btnPreview').addEventListener('click', renderPreview);
+el('previewCount').addEventListener('change', renderPreview);
+
+async function safeFetch(url, opts, timeoutMs = 12000) {
+  const ac = new AbortController();
+  const t = setTimeout(() => ac.abort(), timeoutMs);
+  try { return await fetch(url, { ...opts, signal: ac.signal }); }
+  finally { clearTimeout(t); }
+}
+
+async function sendOneToken(cfg, token, ch, message) {
+  if (tokenDead.get(token)) return { ok: false, reason: 'dead' };
+  channelBusy.set(ch, true);
+  try {
+    const res = await safeFetch(`https://discord.com/api/v10/channels/${ch}/messages`, {
+      method: 'POST',
+      headers: {
+        'Authorization': token,
+        'Content-Type': 'application/json',
+        'User-Agent': randUA(),
+        'Origin': 'https://discord.com',
+      },
+      body: JSON.stringify({ content: message, tts: false, nonce: Date.now().toString() + Math.floor(Math.random()*1e6) }),
+    });
+
+    if (res.status === 429) {
+      stats.rate429++;
+      let ra = 5, global = false;
+      try { const j = await res.json(); ra = j.retry_after ?? 5; global = !!j.global; } catch {}
+      const waitMs = Math.min(ra * 1000 + 100, 30000);
+      if (global) await interruptibleSleep(waitMs);
+      else {
+        channelCooldown.set(ch, Date.now() + waitMs);
+        if (cfg.stopOn429) tokenDead.set(token, true);
+      }
+      return { ok: false, reason: '429' };
+    }
+    if (res.status === 401 || res.status === 403) {
+      tokenDead.set(token, true);
+      log(`token ${token.slice(0, 6)}… ${res.status} — ölü`, 'err');
+      return { ok: false, reason: 'auth' };
+    }
+    if (!res.ok) { stats.fail++; return { ok: false, reason: 'http' }; }
+    stats.sent++;
+    channelCooldown.set(ch, Date.now() + Math.max(100, cfg.rateLimitMs * 0.5));
+    return { ok: true };
+  } catch (e) {
+    stats.fail++;
+    return { ok: false, reason: e.name === 'AbortError' ? 'timeout' : e.message };
+  } finally {
+    channelBusy.set(ch, false);
+  }
+}
+
+async function tokenWorker(cfg, token) {
+  while (running && !stopFlag && !tokenDead.get(token)) {
+    if (cfg.maxMessages > 0 && stats.sent >= cfg.maxMessages) break;
+    const delay = humanDelay(cfg);
+    if (delay > 0) {
+      await interruptibleSleep(delay);
+      if (stopFlag) break;
+    }
+    const burst = Math.max(1, cfg.burstCount || 1);
+    const now = Date.now();
+    const available = cfg.channelIds.filter(ch =>
+      !channelBusy.get(ch) && (channelCooldown.get(ch) || 0) <= now
+    );
+    if (!available.length) { await interruptibleSleep(30); continue; }
+    const toSend = available.slice(0, burst);
+    const results = await Promise.all(toSend.map(ch => sendOneToken(cfg, token, ch, pickMessage(cfg))));
+    updateStats();
+    if (stats.sent > 0 && stats.sent % 10 === 0) {
+      const elapsed = (Date.now() - stats.startAt) / 1000;
+      log(`✓ ${stats.sent} mesaj — ${(stats.sent / Math.max(0.1, elapsed)).toFixed(1)} msg/sn`, 'good');
+    }
+  }
+  log(`worker durdu (${token.slice(0, 6)}…)`, 'info');
+}
+
+async function webhookWorker(cfg, hook) {
+  while (running && !stopFlag) {
+    if (cfg.maxMessages > 0 && stats.sent >= cfg.maxMessages) break;
+    const delay = humanDelay(cfg);
+    if (delay > 0) { await interruptibleSleep(delay); if (stopFlag) break; }
+    try {
+      const res = await safeFetch(hook, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content: pickMessage(cfg) }),
+      });
+      if (res.status === 429) {
+        stats.rate429++;
+        let ra = 5; try { const j = await res.json(); ra = j.retry_after ?? 5; } catch {}
+        await interruptibleSleep(Math.min(ra * 1000 + 100, 30000));
+        continue;
+      }
+      if (!res.ok) { stats.fail++; continue; }
+      stats.sent++;
+      updateStats();
+    } catch (e) { stats.fail++; }
+  }
+}
+
+async function loop(cfg) {
+  try {
+    log(`TURBO başladı — mod=${cfg.mode} rate=${cfg.rateLimitMs}ms burst=${cfg.burstCount}`, 'ok');
+    if (cfg.mode === 'webhook') {
+      if (!cfg.webhooks.length) { log('webhook yok', 'err'); return; }
+      await Promise.all(cfg.webhooks.map(h => webhookWorker(cfg, h)));
+    } else {
+      if (!cfg.tokens.length || !cfg.channelIds.length) { log('token/kanal boş', 'err'); return; }
+      log(`worker: ${cfg.tokens.length} token · kanal: ${cfg.channelIds.length} · burst: ${cfg.burstCount}`, 'info');
+      await Promise.all(cfg.tokens.map(t => tokenWorker(cfg, t)));
+    }
+  } catch (e) {
+    log('loop hata: ' + e.message, 'err');
+  } finally {
+    wakeAllSleeps();
+    stopFlag = false;
+    channelBusy.clear();
+    setRunningUI(false);
+    const elapsed = (Date.now() - stats.startAt) / 1000;
+    log(`bitti — ${stats.sent} mesaj (${(stats.sent / Math.max(0.1, elapsed)).toFixed(1)} msg/sn)`, 'info');
+  }
+}
+
+btnStart.addEventListener('click', () => {
+  if (running) return;
+  const cfg = {
+    mode,
+    webhooks: el('webhooks').value.split('\n').map(s => s.trim()).filter(Boolean),
+    tokens: el('tokens').value.split('\n').map(s => s.trim()).filter(Boolean),
+    channelIds: el('channelIds').value.split('\n').map(s => s.trim()).filter(Boolean),
+    messages: el('messages').value.split('\n').map(s => s.trim()).filter(Boolean),
+    messageMode: el('messageMode').value,
+    rateLimitMs: parseInt(el('rateLimitMs').value),
+    jitterMs: parseInt(el('jitterMs').value),
+    burstCount: parseInt(el('burstCount').value),
+    maxMessages: parseInt(el('maxMessages').value) || 0,
+    stopOn429: el('stopOn429').value === 'true',
+    mutateLevel: parseInt(el('mutateLevel').value),
+  };
+  if (cfg.mode === 'webhook' && !cfg.webhooks.length) { log('webhook boş', 'err'); return; }
+  if (cfg.mode === 'token' && (!cfg.tokens.length || !cfg.channelIds.length)) { log('token/kanal boş', 'err'); return; }
+  if (!cfg.messages.length) { log('mesaj havuzu boş', 'err'); return; }
+
+  stats = { sent: 0, fail: 0, rate429: 0, startAt: Date.now() };
+  tokenDead.clear();
+  channelBusy.clear();
+  channelCooldown.clear();
+  recentHashes.length = 0;
+  logEl.innerHTML = '';
+  updateStats();
+  stopFlag = false;
+  setRunningUI(true);
+  loop(cfg);
+});
+
+btnStop.addEventListener('click', () => {
+  if (!running) return;
+  stopFlag = true;
+  log('durdurma isteği', 'warn');
+  wakeAllSleeps();
+});
+
+// STATUS
+let gwSockets = [];
+
+async function connectGatewayForPresence(token, status, emoji, onlineStatus) {
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket('wss://gateway.discord.gg/?v=10&encoding=json');
+    gwSockets.push(ws);
+    let heartbeatInterval = null;
+    let seq = null;
+    let identified = false;
+
+    ws.onmessage = (e) => {
+      const pkt = JSON.parse(e.data);
+      if (pkt.op === 10) {
+        const interval = pkt.d.heartbeat_interval;
+        heartbeatInterval = setInterval(() => {
+          if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ op: 1, d: seq }));
+        }, interval);
+
+        ws.send(JSON.stringify({
+          op: 2,
+          d: {
+            token: token,
+            capabilities: 125,
+            properties: { os: 'Windows', browser: 'Chrome', device: '' },
+            presence: {
+              since: 0,
+              activities: [{
+                name: 'Custom Status',
+                type: 4,
+                state: status,
+                emoji: emoji ? { name: emoji } : undefined,
+              }],
+              status: onlineStatus,
+              afk: false,
+            },
+          },
+        }));
+        resolve({ ok: true, ws });
+      } else if (pkt.op === 0 && pkt.t === 'READY') {
+        identified = true;
+      } else if (pkt.op === 9) {
+        clearInterval(heartbeatInterval);
+        reject(new Error('invalid session'));
+      }
+    };
+
+    ws.onerror = () => { clearInterval(heartbeatInterval); reject(new Error('ws error')); };
+    setTimeout(() => { if (!identified) reject(new Error('timeout')); }, 10000);
+  });
+}
+
+el('btnSetStatus').addEventListener('click', async () => {
+  const tokens = el('tokens').value.split('\n').map(s => s.trim()).filter(Boolean);
+  const status = el('statusText').value.trim();
+  const emoji = el('statusEmoji').value.trim();
+  const onlineStatus = el('presenceStatus').value;
+  const duration = parseInt(el('statusDuration').value) || 0;
+  const out = el('statusResult');
+
+  if (!tokens.length) { out.innerHTML = '<div class="hint" style="color:var(--red)">Token listesi boş.</div>'; return; }
+  if (!status && !emoji) { out.innerHTML = '<div class="hint" style="color:var(--red)">Durum metni veya emoji gir.</div>'; return; }
+
+  out.innerHTML = `<div class="hint">${tokens.length} token için durum uygulanıyor...</div>`;
+
+  for (const token of tokens) {
+    try {
+      await connectGatewayForPresence(token, status, emoji, onlineStatus);
+      const row = document.createElement('div');
+      row.className = 'row-item';
+      row.innerHTML = `<span class="tag-alive">✓</span><div><div class="user-info">Durum uygulandı</div><div class="user-meta">${token.slice(0, 8)}…</div></div>`;
+      out.appendChild(row);
+    } catch (e) {
+      const row = document.createElement('div');
+      row.className = 'row-item';
+      row.innerHTML = `<span class="tag-dead">✗</span><div><div class="user-info">${e.message}</div><div class="user-meta">${token.slice(0, 8)}…</div></div>`;
+      out.appendChild(row);
+    }
+    await new Promise(r => setTimeout(r, 1000));
+  }
+
+  if (duration > 0) setTimeout(() => el('btnStopStatus').click(), duration * 1000);
+});
+
+el('btnStopStatus').addEventListener('click', () => {
+  for (const ws of gwSockets) { try { ws.close(); } catch {} }
+  gwSockets = [];
+  el('statusResult').innerHTML = '<div class="hint">Tüm durumlar durduruldu.</div>';
+});
+
+// NAME
+el('btnSetName').addEventListener('click', async () => {
+  const tokens = el('tokens').value.split('\n').map(s => s.trim()).filter(Boolean);
+  const username = el('newUsername').value.trim();
+  const globalName = el('newGlobalName').value.trim();
+  const out = el('nameResult');
+  if (!tokens.length) { out.innerHTML = '<div class="hint" style="color:var(--red)">Token listesi boş.</div>'; return; }
+  if (!username && !globalName) { out.innerHTML = '<div class="hint" style="color:var(--red)">Yeni isim gir.</div>'; return; }
+  out.innerHTML = `<div class="hint">${tokens.length} token için isim değiştiriliyor...</div>`;
+  const body = {};
+  if (username) body.username = username;
+  if (globalName) body.global_name = globalName;
+  for (const token of tokens) {
+    try {
+      const res = await fetch('https://discord.com/api/v10/users/@me', {
+        method: 'PATCH',
+        headers: { 'Authorization': token, 'Content-Type': 'application/json', 'User-Agent': randUA(), 'Origin': 'https://discord.com' },
+        body: JSON.stringify(body),
+      });
+      const row = document.createElement('div');
+      row.className = 'row-item';
+      if (res.ok) row.innerHTML = `<span class="tag-alive">✓</span><div><div class="user-info">İsim değiştirildi</div><div class="user-meta">${token.slice(0, 8)}…</div></div>`;
+      else row.innerHTML = `<span class="tag-dead">✗</span><div><div class="user-info">HTTP ${res.status}</div><div class="user-meta">${token.slice(0, 8)}…</div></div>`;
+      out.appendChild(row);
+    } catch (e) {
+      const row = document.createElement('div');
+      row.className = 'row-item';
+      row.innerHTML = `<span class="tag-dead">✗</span><div><div class="user-info">ağ/CORS</div><div class="user-meta">${e.message}</div></div>`;
+      out.appendChild(row);
+    }
+    await new Promise(r => setTimeout(r, 1000));
+  }
+});
+
+// AVATAR
+el('avatarFile').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = el('avatarPreview');
+    img.src = reader.result;
+    img.style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+});
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(',')[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+async function urlToBase64(url) {
+  const res = await fetch(url);
+  const blob = await res.blob();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(',')[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+el('btnSetAvatar').addEventListener('click', async () => {
+  const tokens = el('tokens').value.split('\n').map(s => s.trim()).filter(Boolean);
+  const file = el('avatarFile').files[0];
+  const url = el('avatarUrl').value.trim();
+  const out =       el('avatarResult');
+
+  if (!tokens.length) { out.innerHTML = '<div class="hint" style="color:var(--red)">Token listesi boş.</div>'; return; }
+  if (!file && !url) { out.innerHTML = '<div class="hint" style="color:var(--red)">Avatar dosyası veya URL gir.</div>'; return; }
+
+  let base64;
+  try { base64 = file ? await fileToBase64(file) : await urlToBase64(url); }
+  catch (e) { out.innerHTML = `<div class="hint" style="color:var(--red)">Görsel okunamadı: ${e.message}</div>`; return; }
+
+  out.innerHTML = `<div class="hint">${tokens.length} token için avatar değiştiriliyor...</div>`;
+  const dataUri = `data:image/png;base64,${base64}`;
+
+  for (const token of tokens) {
+    try {
+      const res = await fetch('https://discord.com/api/v10/users/@me', {
+        method: 'PATCH',
+        headers: { 'Authorization': token, 'Content-Type': 'application/json', 'User-Agent': randUA(), 'Origin': 'https://discord.com' },
+        body: JSON.stringify({ avatar: dataUri }),
+      });
+      const row = document.createElement('div');
+      row.className = 'row-item';
+      if (res.ok) row.innerHTML = `<span class="tag-alive">✓</span><div><div class="user-info">Avatar değiştirildi</div><div class="user-meta">${token.slice(0, 8)}…</div></div>`;
+      else row.innerHTML = `<span class="tag-dead">✗</span><div><div class="user-info">HTTP ${res.status}</div><div class="user-meta">${token.slice(0, 8)}…</div></div>`;
+      out.appendChild(row);
+    } catch (e) {
+      const row = document.createElement('div');
+      row.className = 'row-item';
+      row.innerHTML = `<span class="tag-dead">✗</span><div><div class="user-info">ağ/CORS</div><div class="user-meta">${e.message}</div></div>`;
+      out.appendChild(row);
+    }
+    await new Promise(r => setTimeout(r, 1000));
+  }
+});
+
+// BANNER
+el('btnSetBanner').addEventListener('click', async () => {
+  const tokens = el('tokens').value.split('\n').map(s => s.trim()).filter(Boolean);
+  const url = el('bannerUrl').value.trim();
+  const out = el('bannerResult');
+  if (!tokens.length) { out.innerHTML = '<div class="hint" style="color:var(--red)">Token listesi boş.</div>'; return; }
+  if (!url) { out.innerHTML = '<div class="hint" style="color:var(--red)">Banner URL gir.</div>'; return; }
+  let base64;
+  try { base64 = await urlToBase64(url); }
+  catch (e) { out.innerHTML = `<div class="hint" style="color:var(--red)">Görsel okunamadı: ${e.message}</div>`; return; }
+  out.innerHTML = `<div class="hint">${tokens.length} token için banner uygulanıyor (Nitro gerekir)...</div>`;
+  const dataUri = `data:image/png;base64,${base64}`;
+  for (const token of tokens) {
+    try {
+      const res = await fetch('https://discord.com/api/v10/users/@me', {
+        method: 'PATCH',
+        headers: { 'Authorization': token, 'Content-Type': 'application/json', 'User-Agent': randUA(), 'Origin': 'https://discord.com' },
+        body: JSON.stringify({ banner: dataUri }),
+      });
+      const row = document.createElement('div');
+      row.className = 'row-item';
+      if (res.ok) row.innerHTML = `<span class="tag-alive">✓</span><div><div class="user-info">Banner uygulandı</div><div class="user-meta">${token.slice(0, 8)}…</div></div>`;
+      else row.innerHTML = `<span class="tag-dead">✗</span><div><div class="user-info">HTTP ${res.status} (Nitro gerekebilir)</div><div class="user-meta">${token.slice(0, 8)}…</div></div>`;
+      out.appendChild(row);
+    } catch (e) {
+      const row = document.createElement('div');
+      row.className = 'row-item';
+      row.innerHTML = `<span class="tag-dead">✗</span><div><div class="user-info">ağ/CORS</div><div class="user-meta">${e.message}</div></div>`;
+      out.appendChild(row);
+    }
+    await new Promise(r => setTimeout(r, 1000));
+  }
+});
+
+// NICKNAME
+el('btnSetNick').addEventListener('click', async () => {
+  const tokens = el('tokens').value.split('\n').map(s => s.trim()).filter(Boolean);
+  const guildId = el('nickGuildId').value.trim();
+  const nick = el('newNick').value.trim();
+  const out = el('nickResult');
+  if (!tokens.length) { out.innerHTML = '<div class="hint" style="color:var(--red)">Token listesi boş.</div>'; return; }
+  if (!guildId) { out.innerHTML = '<div class="hint" style="color:var(--red)">Sunucu ID gir.</div>'; return; }
+  out.innerHTML = `<div class="hint">${tokens.length} token için nickname değiştiriliyor...</div>`;
+  for (const token of tokens) {
+    try {
+      const me = await fetch('https://discord.com/api/v10/users/@me', { headers: { 'Authorization': token, 'User-Agent': randUA() } });
+      if (!me.ok) throw new Error('me HTTP ' + me.status);
+      const meData = await me.json();
+      const res = await fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${meData.id}`, {
+        method: 'PATCH',
+        headers: { 'Authorization': token, 'Content-Type': 'application/json', 'User-Agent': randUA(), 'Origin': 'https://discord.com' },
+        body: JSON.stringify({ nick: nick || null }),
+      });
+      const row = document.createElement('div');
+      row.className = 'row-item';
+      if (res.ok) row.innerHTML = `<span class="tag-alive">✓</span><div><div class="user-info">Nickname değiştirildi (${meData.username})</div><div class="user-meta">${token.slice(0, 8)}…</div></div>`;
+      else row.innerHTML = `<span class="tag-dead">✗</span><div><div class="user-info">HTTP ${res.status}</div><div class="user-meta">${token.slice(0, 8)}…</div></div>`;
+      out.appendChild(row);
+    } catch (e) {
+      const row = document.createElement('div');
+      row.className = 'row-item';
+      row.innerHTML = `<span class="tag-dead">✗</span><div><div class="user-info">ağ/CORS: ${e.message}</div><div class="user-meta">${token.slice(0, 8)}…</div></div>`;
+      out.appendChild(row);
+    }
+    await new Promise(r => setTimeout(r, 1000));
+  }
+});
+
+// CHECKER
+el('btnCheck').addEventListener('click', async () => {
+  const tokens = el('checkTokens').value.split('\n').map(s => s.trim()).filter(Boolean);
+  if (!tokens.length) { el('checkResult').innerHTML = '<div class="hint">Token listesi boş.</div>'; return; }
+  const conc = parseInt(el('checkConcurrency').value);
+  const delay = parseInt(el('checkDelay').value) || 500;
+  const out = el('checkResult');
+  out.innerHTML = `<div class="hint">${tokens.length} token kontrol ediliyor...</div>`;
+  let idx = 0;
+  const results = [];
+  async function worker() {
+    while (idx < tokens.length) {
+      const i = idx++;
+      const token = tokens[i];
+      try {
+        const res = await fetch('https://discord.com/api/v10/users/@me', { headers: { 'Authorization': token, 'User-Agent': randUA() } });
+        if (res.status === 200) {
+          const user = await res.json();
+          results[i] = { alive: true, user };
+          const row = document.createElement('div');
+          row.className = 'row-item';
+          row.innerHTML = `<span class="tag-alive">✓</span><div><div class="user-info">${user.username}#${user.discriminator || '0'}</div><div class="user-meta">id ${user.id}</div></div>`;
+          out.appendChild(row);
+        } else {
+          results[i] = { alive: false, status: res.status };
+          const row = document.createElement('div');
+          row.className = 'row-item';
+          row.innerHTML = `<span class="tag-dead">✗</span><div><div class="user-info">HTTP ${res.status}</div><div class="user-meta">${token.slice(0, 12)}…</div></div>`;
+          out.appendChild(row);
+        }
+      } catch (e) {
+        results[i] = { alive: false, error: e.message };
+        const row = document.createElement('div');
+        row.className = 'row-item';
+        row.innerHTML = `<span class="tag-dead">✗</span><div><div class="user-info">ağ/CORS</div><div class="user-meta">${e.message}</div></div>`;
+        out.appendChild(row);
+      }
+      if (delay > 0) await new Promise(r => setTimeout(r, delay));
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(conc, tokens.length) }, () => worker()));
+  const alive = results.filter(r => r && r.alive).length;
+  const summary = document.createElement('div');
+  summary.className = 'row-item';
+  summary.innerHTML = `<span style="color:var(--cyan);font-weight:800;">ÖZET</span><div><div class="user-info">${alive} canlı / ${tokens.length - alive} ölü</div></div>`;
+  out.appendChild(summary);
+});
+
+// AUTO JOIN
+function extractInviteCode(input) {
+  if (!input) return null;
+  const s = input.trim();
+  const m = s.match(/(?:discord\.gg\/|discord\.com\/invite\/)([A-Za-z0-9-]+)/i);
+  if (m) return m[1];
+  if (/^[A-Za-z0-9-]{5,}$/.test(s)) return s;
+  return null;
+}
+
+async function joinWithToken(token, inviteCode) {
+  try {
+    const res = await fetch(`https://discord.com/api/v10/invites/${inviteCode}`, {
+      method: 'POST',
+      headers: { 'Authorization': token, 'Content-Type': 'application/json', 'User-Agent': randUA() },
+      body: JSON.stringify({}),
+    });
+    if (res.status === 200) {
+      const data = await res.json();
+      return { ok: true, guild: data.guild?.name || 'bilinmiyor' };
+    }
+    if (res.status === 400) {
+      const data = await res.json().catch(() => ({}));
+      return { ok: false, reason: `400: ${data.message || 'zaten üye'}` };
+    }
+    if (res.status === 401 || res.status === 403) return { ok: false, reason: `${res.status}: token geçersiz` };
+    return { ok: false, reason: `HTTP ${res.status}` };
+  } catch (e) { return { ok: false, reason: `ağ/CORS: ${e.message}` }; }
+}
+
+el('btnJoin').addEventListener('click', async () => {
+  const tokens = el('tokens').value.split('\n').map(s => s.trim()).filter(Boolean);
+  const code = extractInviteCode(el('inviteLink').value);
+  const out = el('joinResult');
+  if (!tokens.length) { out.innerHTML = '<div class="hint" style="color:var(--red)">Token listesi boş.</div>'; return; }
+  if (!code) { out.innerHTML = '<div class="hint" style="color:var(--red)">Geçerli davet kodu gir.</div>'; return; }
+  out.innerHTML = `<div class="hint">${tokens.length} token, ${code} davetine katılıyor...</div>`;
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i];
+    const r = await joinWithToken(token, code);
+    const row = document.createElement('div');
+    row.className = 'row-item';
+    if (r.ok) row.innerHTML = `<span class="tag-alive">✓</span><div><div class="user-info">Katıldı: ${r.guild}</div><div class="user-meta">${token.slice(0, 8)}…</div></div>`;
+    else row.innerHTML = `<span class="tag-dead">✗</span><div><div class="user-info">${r.reason}</div><div class="user-meta">${token.slice(0, 8)}…</div></div>`;
+    out.appendChild(row);
+    await new Promise(r => setTimeout(r, 800));
+  }
+});
+
+setInterval(updateStats, 1000);
+renderPreview();
+log('MEMZON İNAT TOOL v11 hazır', 'good');
+</script>
+</body>
+</html>
