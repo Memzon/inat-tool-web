@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Discord Spammer</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: #0a0e14;
+    color: #d8e6f2;
+    font-family: -apple-system, 'Segoe UI', Roboto, monospace;
+    min-height: 100vh;
+    padding: 16px;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; }
+  h1 {
+    font-size: 22px;
+    letter-spacing: 3px;
+    color: #4fd2ff;
+    text-shadow: 0 0 16px rgba(79,210,255,.6);
+    margin-bottom: 4px;
+  }
+  .sub { color: #6f8ba3; font-size: 11px; letter-spacing: 1.5px; margin-bottom: 20px; }
+  .card {
+    background: #121821;
+    border: 1px solid #1e2a3a;
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .card h2 {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: #4fd2ff;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+  label {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: #8fa8bd;
+    margin-bottom: 4px;
+    margin-top: 10px;
+  }
+  label:first-child { margin-top: 0; }
+  input[type="text"], input[type="password"], textarea, select {
+    width: 100%;
+    background: #0a0e14;
+    border: 1px solid #1e2a3a;
+    border-radius: 6px;
+    color: #d8e6f2;
+    padding: 8px 10px;
+    font-family: inherit;
+    font-size: 13px;
+    outline: none;
+    transition: border-color .15s;
+  }
+  input:focus, textarea:focus, select:focus { border-color: #4fd2ff; }
+  textarea { resize: vertical; min-height: 70px; }
+  select { cursor: pointer; }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+  .hint { font-size: 10px; color: #566f82; margin-top: 4px; line-height: 1.4; }
+  .slider-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+  .slider-row input[type="range"] { flex: 1; accent-color: #4fd2ff; }
+  .slider-val {
+    min-width: 60px;
+    text-align: right;
+    color: #4fd2ff;
+    font-weight: 700;
+    font-size: 12px;
+  }
+  .btn-row { display: flex; gap: 10px; margin-top: 8px; }
+  button {
+    flex: 1;
+    padding: 11px;
+    border: none;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: transform .1s, opacity .15s;
+  }
+  button:active { transform: scale(.97); }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  #btnStart { background: linear-gradient(135deg, #1a9fd4, #0d6fa0); color: #fff; }
+  #btnStop { background: linear-gradient(135deg, #d43a5c, #a00d3a); color: #fff; }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .stat {
+    background: #0a0e14;
+    border: 1px solid #1e2a3a;
+    border-radius: 6px;
+    padding: 8px;
+    text-align: center;
+  }
+  .stat .v { font-size: 18px; font-weight: 800; color: #4fd2ff; line-height: 1; }
+  .stat .k { font-size: 9px; letter-spacing: 1.5px; color: #6f8ba3; margin-top: 4px; }
+  #log {
+    background: #06090d;
+    border: 1px solid #1e2a3a;
+    border-radius: 6px;
+    padding: 10px;
+    font-family: monospace;
+    font-size: 11px;
+    height: 180px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+    color: #9fb8cc;
+  }
+  #log .ok { color: #4fd2ff; }
+  #log .warn { color: #ffb020; }
+  #log .err { color: #ff3b5c; }
+  #log .info { color: #6f8ba3; }
+  .status {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 4px;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .status.idle { background: #1e2a3a; color: #6f8ba3; }
+  .status.running { background: #0d3a20; color: #4fff8a; animation: pulse 1.2s infinite; }
+  .status.stopped { background: #3a0d1a; color: #ff3b5c; }
+  @keyframes pulse { 50% { opacity: .6; } }
+  .warning-box {
+    background: #1a0f04;
+    border: 1px solid #4a2a08;
+    border-radius: 6px;
+    padding: 10px;
+    font-size: 11px;
+    color: #ffb020;
+    line-height: 1.5;
+    margin-bottom: 14px;
+  }
+  .tabs { display: flex; gap: 0; margin-bottom: 12px; }
+  .tab {
+    flex: 1;
+    padding: 9px;
+    background: #121821;
+    border: 1px solid #1e2a3a;
+    color: #6f8ba3;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    cursor: pointer;
+    font-weight: 700;
+  }
+  .tab:first-child { border-radius: 6px 0 0 6px; }
+  .tab:last-child { border-radius: 0 6px 6px 0; }
+  .tab.active { background: #1a9fd4; color: #fff; border-color: #1a9fd4; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>DISCORD SPAMMER</h1>
+  <div class="sub">token + webhook · rate-limit ayarlı · tarayıcıda</div>
+
+  <div class="warning-box">
+    Tarayıcıdan Discord API'ye direkt istek <b>CORS</b>'a takılır. İki mod var: <b>Webhook</b> modu CORS açık — direkt çalışır, token gerekmez. <b>Token</b> modu için küçük bir proxy gerekir (aşağıda 20 satırlık kod).
+  </div>
+
+  <!-- MODE TABS -->
+  <div class="tabs">
+    <div class="tab active" data-tab="webhook">WEBHOOK</div>
+    <div class="tab" data-tab="token">TOKEN (proxy)</div>
+  </div>
+
+  <!-- WEBHOOK MODE -->
+  <div class="tab-content active" id="tab-webhook">
+    <div class="card">
+      <h2>Webhook</h2>
+      <label>Webhook URL'leri (satır başına bir tane)</label>
+      <textarea id="webhooks" placeholder="https://discord.com/api/webhooks/ID/TOKEN&#10;https://discord.com/api/webhooks/ID2/TOKEN2"></textarea>
+      <div class="hint">Kanal ayarları → Entegrasyonlar → Webhook oluştur → URL kopyala.</div>
+    </div>
+  </div>
+
+  <!-- TOKEN MODE -->
+  <div class="tab-content" id="tab-token">
+    <div class="card">
+      <h2>Token</h2>
+      <label>Token'lar (satır başına bir tane)</label>
+      <textarea id="tokens" placeholder="TOKEN_1&#10;TOKEN_2"></textarea>
+      <div class="hint">Kullanıcı token'ı — bot token'ı değil. Ban riski yüksek.</div>
+
+      <label>Proxy URL (token modu için zorunlu)</label>
+      <input type="text" id="proxyUrl" placeholder="https://senin-proxy.workers.dev/send">
+      <div class="hint">Aşağıdaki Cloudflare Worker kodunu deploy et, URL'yi buraya yapıştır.</div>
+
+      <label>Kanal ID'leri (satır başına bir tane)</label>
+      <textarea id="channelIds" placeholder="123456789012345678"></textarea>
+    </div>
+  </div>
+
+  <!-- MESSAGES -->
+  <div class="card">
+    <h2>Mesajlar</h2>
+    <label>Mesaj havuzu (satır başına bir mesaj)</label>
+    <textarea id="messages" placeholder="mesaj 1&#10;mesaj 2&#10;mesaj 3"></textarea>
+
+    <div class="row">
+      <div>
+        <label>Mesaj modu</label>
+        <select id="messageMode">
+          <option value="rotate">Sırayla (rotate)</option>
+          <option value="random">Rastgele (random)</option>
+          <option value="single">Tek mesaj (single)</option>
+        </select>
+      </div>
+      <div>
+        <label>Gönderim modu</label>
+        <select id="sendMode">
+          <option value="roundrobin">Round-robin (dengeli)</option>
+          <option value="parallel">Paralel (en hızlı)</option>
+          <option value="sequential">Sıralı (en yavaş)</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- RATE LIMIT -->
+  <div class="card">
+    <h2>Rate limit</h2>
+    <label>Mesajlar arası bekleme (ms)</label>
+    <div class="slider-row">
+      <input type="range" id="rateLimitMs" min="0" max="5000" step="50" value="1500">
+      <div class="slider-val" id="rateLimitVal">1500ms</div>
+    </div>
+    <div class="hint">0 = en hızlı (ban riski yüksek) · 1500 = dengeli · 5000 = güvenli</div>
+
+    <label>Jitter (± ms, insan simülasyonu)</label>
+    <div class="slider-row">
+      <input type="range" id="jitterMs" min="0" max="2000" step="50" value="300">
+      <div class="slider-val" id="jitterVal">300ms</div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Max mesaj (0 = sınırsız)</label>
+        <input type="text" id="maxMessages" value="0">
+      </div>
+      <div>
+        <label>429'da dur</label>
+        <select id="stopOn429">
+          <option value="false">Hayır, bekle devam et</option>
+          <option value="true">Evet, token'ı durdur</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="card">
+    <h2>Kontrol</h2>
+    <div class="status idle" id="status">HAZIR</div>
+    <div class="btn-row">
+      <button id="btnStart">BAŞLAT</button>
+      <button id="btnStop" disabled>DURDUR</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="v" id="stSent">0</div><div class="k">GÖNDERİLDİ</div></div>
+      <div class="stat"><div class="v" id="stFail">0</div><div class="k">HATA</div></div>
+      <div class="stat"><div class="v" id="st429">0</div><div class="k">429</div></div>
+      <div class="stat"><div class="v" id="stTime">0s</div><div class="k">SÜRE</div></div>
+    </div>
+  </div>
+
+  <!-- LOG -->
+  <div class="card">
+    <h2>Log</h2>
+    <div id="log"></div>
+  </div>
+
+  <!-- PROXY HELPER -->
+  <div class="card">
+    <h2>Token modu proxy — Cloudflare Worker</h2>
+    <div class="hint" style="margin-bottom:8px;">
+      workers.cloudflare.com → Create Worker → aşağıdaki kodu yapıştır → Deploy → URL'yi yukarıdaki proxy alanına gir.
+    </div>
+    <pre style="background:#06090d;border:1px solid #1e2a3a;border-radius:6px;padding:10px;font-size:10px;overflow-x:auto;color:#9fb8cc;">export default {
+  async fetch(req, env) {
+    const cors = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type"
+    };
+    if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+
+    try {
+      const { token, channelId, message, typing } = await req.json();
+      if (!token || !channelId) return Response.json({ error: "missing token/channelId" }, { headers: cors });
+
+      const url = typing
+        ? `https://discord.com/api/v10/channels/${channelId}/typing`
+        : `https://discord.com/api/v10/channels/${channelId}/messages`;
+
+      const r = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Authorization": token,
+          "Content-Type": "application/json",
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36"
+        },
+        body: typing ? undefined : JSON.stringify({ content: message })
+      });
+
+      const text = await r.text();
+      return new Response(text, {
+        status: r.status,
+        headers: { ...cors, "Content-Type": r.headers.get("content-type") || "application/json" }
+      });
+    } catch (e) {
+      return Response.json({ error: e.message }, { status: 500, headers: cors });
+    }
+  }
+};</pre>
+  </div>
+
+</div>
+
+<script>
+// ============================================================
+// STATE
+// ============================================================
+const state = {
+  running: false,
+  mode: 'webhook',
+  stats: { sent: 0, fail: 0, rate429: 0, startAt: 0 },
+  timer: null,
+  msgIdx: 0,
+  rr: 0,
+  tokens: [],
+  webhooks: [],
+  channels: [],
+  messages: [],
+  msgMode: 'rotate',
+  sendMode: 'roundrobin',
+  rateLimitMs: 1500,
+  jitterMs: 300,
+  maxMessages: 0,
+  stopOn429: false,
+  stopRequested: false,
+  tokenState: new Map(),
+};
+
+// ============================================================
+// UI ELEMENTS
+// ============================================================
+const el = (id) => document.getElementById(id);
+const logEl = el('log');
+const statusEl = el('status');
+const btnStart = el('btnStart');
+const btnStop = el('btnStop');
+
+// ============================================================
+// LOG
+// ============================================================
+function log(msg, cls = 'info') {
+  const t = new Date().toLocaleTimeString('tr-TR');
+  const div = document.createElement('div');
+  div.className = cls;
+  div.textContent = `[${t}] ${msg}`;
+  logEl.appendChild(div);
+  logEl.scrollTop = logEl.scrollHeight;
+  while (logEl.children.length > 300) logEl.removeChild(logEl.firstChild);
+}
+
+function setStatus(text, cls) {
+  statusEl.textContent = text;
+  statusEl.className = 'status ' + cls;
+}
+
+function updateStatsUI() {
+  el('stSent').textContent = state.stats.sent;
+  el('stFail').textContent = state.stats.fail;
+  el('st429').textContent = state.stats.rate429;
+  if (state.stats.startAt) {
+    const s = Math.floor((Date.now() - state.stats.startAt) / 1000);
+    el('stTime').textContent = s + 's';
+  }
+}
+
+// ============================================================
+// TABS
+// ============================================================
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    tab.classList.add('active');
+    el('tab-' + tab.dataset.tab).classList.add('active');
+    state.mode = tab.dataset.tab;
+  });
+});
+
+// ============================================================
+// SLIDERS
+// ============================================================
+el('rateLimitMs').addEventListener('input', (e) => {
+  state.rateLimitMs = parseInt(e.target.value);
+  el('rateLimitVal').textContent = state.rateLimitMs + 'ms';
+});
+el('jitterMs').addEventListener('input', (e) => {
+  state.jitterMs = parseInt(e.target.value);
+  el('jitterVal').textContent = state.jitterMs + 'ms';
+});
+
+// ============================================================
+// SLEEP
+// ============================================================
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+// ============================================================
+// PICK MESSAGE
+// ============================================================
+function pickMessage() {
+  const arr = state.messages;
+  if (!arr.length) return '(boş)';
+  if (state.msgMode === 'single') return arr[0];
+  if (state.msgMode === 'random') return arr[Math.floor(Math.random() * arr.length)];
+  const m = arr[state.msgIdx % arr.length];
+  state.msgIdx++;
+  return m;
+}
+
+// ============================================================
+// RATE LIMIT WAIT
+// ============================================================
+async function waitRateLimit() {
+  if (state.stopRequested) return;
+  const jitter = Math.floor(Math.random() * state.jitterMs);
+  const total = state.rateLimitMs + jitter;
+  if (total > 0) await sleep(total);
+}
+
+// ============================================================
+// WEBHOOK SEND
+// ============================================================
+async function sendWebhook(hook, message) {
+  if (state.stopRequested) return { ok: false, stopped: true };
+  try {
+    const res = await fetch(hook, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content: message }),
+    });
+    if (res.status === 429) {
+      state.stats.rate429++;
+      let retryAfter = 5;
+      try { const j = await res.json(); retryAfter = j.retry_after ?? 5; } catch {}
+      const waitMs = Math.min(retryAfter * 1000, 60000);
+      log(`429 — ${waitMs}ms bekleniyor`, 'warn');
+      await sleep(waitMs);
+      return { ok: false, reason: '429' };
+    }
+    if (!res.ok) {
+      state.stats.fail++;
+      log(`webhook HTTP ${res.status}`, 'err');
+      return { ok: false, reason: 'http' };
+    }
+    state.stats.sent++;
+    return { ok: true };
+  } catch (e) {
+    state.stats.fail++;
+    log(`webhook ağ hatası: ${e.message}`, 'err');
+    return { ok: false, reason: 'net' };
+  }
+}
+
+// ============================================================
+// TOKEN SEND (via proxy)
+// ============================================================
+async function sendToken(token, channelId, message) {
+  if (state.stopRequested) return { ok: false, stopped: true };
+  const ts = state.tokenState.get(token) || { dead: false };
+  if (ts.dead) return { ok: false, skip: true };
+
+  const proxy = el('proxyUrl').value.trim();
+  if (!proxy) { log('proxy URL bos', 'err'); return { ok: false, reason: 'no-proxy' }; }
+
+  try {
+    const res = await fetch(proxy, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token, channelId, message }),
+    });
+    if (res.status === 429) {
+      state.stats.rate429++;
+      let retryAfter = 5;
+      try { const j = await res.json(); retryAfter = j.retry_after ?? 5; } catch {}
+      const waitMs = Math.min(retryAfter * 1000, 60000);
+      log(`429 (token) — ${waitMs}ms bekleniyor`, 'warn');
+      if (state.stopOn429) {
+        ts.dead = true;
+        state.tokenState.set(token, ts);
+        log('429 + stopOn429 -> token durduruldu', 'err');
+        return { ok: false, reason: '429-stop' };
+      }
+      await sleep(waitMs);
+      return { ok: false, reason: '429' };
+    }
+    if (res.status === 401 || res.status === 403) {
+      ts.dead = true;
+      state.tokenState.set(token, ts);
+      log(`token ${res.status} — geçersiz/yetkisiz, durduruldu`, 'err');
+      return { ok: false, reason: 'auth' };
+    }
+    if (!res.ok) {
+      state.stats.fail++;
+      log(`token HTTP ${res.status}`, 'err');
+      return { ok: false, reason: 'http' };
+    }
+    state.stats.sent++;
+    return { ok: true };
+  } catch (e) {
+    state.stats.fail++;
+    log(`token ağ hatası: ${e.message}`, 'err');
+    return { ok: false, reason: 'net' };
+  }
+}
+
+// ============================================================
+// MAIN LOOP
+// ============================================================
+async function loop() {
+  while (!state.stopRequested) {
+    if (state.maxMessages > 0 && state.stats.sent >= state.maxMessages) {
+      log(`maxMessages (${state.maxMessages}) doldu`, 'info');
+      break;
+    }
+
+    await waitRateLimit();
+    if (state.stopRequested) break;
+
+    let result;
+
+    if (state.mode === 'webhook') {
+      if (!state.webhooks.length) { log('webhook yok', 'err'); break; }
+      const hook = state.webhooks[Math.floor(Math.random() * state.webhooks.length)];
+      const msg = pickMessage();
+      result = await sendWebhook(hook, msg);
+      if (result.ok) log(`gönderildi → webhook`, 'ok');
+    } else {
+      if (!state.tokens.length) { log('token yok', 'err'); break; }
+      if (!state.channels.length) { log('kanal yok', 'err'); break; }
+      if (state.sendMode === 'sequential') {
+        for (const token of state.tokens) {
+          if (state.stopRequested) break;
+          const ts = state.tokenState.get(token);
+          if (ts && ts.dead) continue;
+          for (const ch of state.channels) {
+            if (state.stopRequested) break;
+            const msg = pickMessage();
+            result = await sendToken(token, ch, msg);
+            if (result.ok) log(`gönderildi → ${ch.slice(0,6)}…`, 'ok');
+            updateStatsUI();
+            if (result.ok) await waitRateLimit();
+          }
+        }
+        continue;
+      } else if (state.sendMode === 'roundrobin') {
+        const token = state.tokens[state.rr % state.tokens.length];
+        const ch = state.channels[state.rr % state.channels.length];
+        state.rr++;
+        const msg = pickMessage();
+        result = await sendToken(token, ch, msg);
+        if (result.ok) log(`gönderildi → ${ch.slice(0,6)}…`, 'ok');
+      } else {
+        // parallel
+        const tasks = state.tokens.map(token => {
+          const ch = state.channels[Math.floor(Math.random() * state.channels.length)];
+          return sendToken(token, ch, pickMessage());
+        });
+        const results = await Promise.all(tasks);
+        const okCount = results.filter(r => r.ok).length;
+        if (okCount) log(`paralel: ${okCount}/${results.length} gönderildi`, 'ok');
+      }
+    }
+
+    updateStatsUI();
+  }
+
+  state.running = false;
+  state.stopRequested = false;
+  btnStart.disabled = false;
+  btnStop.disabled = true;
+  setStatus('DURDURUL
